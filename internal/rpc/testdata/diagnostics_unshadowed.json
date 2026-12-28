@@ -1,0 +1,202 @@
+{
+  "service": {
+    "release": "1.4.0",
+    "protocol": 26,
+    "os": "10.0.26200",
+    "machine": "arm64",
+    "architecture": "arm64",
+    "startType": "automatic",
+    "uptimeMillis": 3723000
+  },
+  "tunnel": {
+    "state": "connected",
+    "protocol": "awg",
+    "sessionMillis": 61000,
+    "adapter": "Verqis",
+    "mtu": 1376,
+    "wayOut": [
+      {
+        "family": "ipv4",
+        "index": 3,
+        "interface": "Radmin VPN",
+        "metric": 9281
+      }
+    ],
+    "wayOutUnread": [
+      "ipv6"
+    ],
+    "handshakes": 7,
+    "handshakeGapMillis": 132000,
+    "unsettled": true
+  },
+  "killSwitch": {
+    "mode": "strict",
+    "state": "tunnel",
+    "filters": 14,
+    "session": true,
+    "persistent": false,
+    "shortfall": "boot",
+    "permitted": 3,
+    "verifiedAgoMillis": 180000,
+    "unreadChecks": 2,
+    "history": [
+      {
+        "atMillis": 1788017500000,
+        "cause": "tunnel_down",
+        "mode": "strict",
+        "state": "blocking",
+        "shortfall": "boot",
+        "tunnel": true,
+        "held": true,
+        "chosenOnly": true
+      }
+    ],
+    "invisibility": {
+      "wanted": true,
+      "state": "active",
+      "filters": 12,
+      "networks": 10,
+      "ports": 1
+    }
+  },
+  "dns": {
+    "guard": "active",
+    "nameRouting": "active",
+    "resolver": "active",
+    "resolvers": [
+      "1.1.1.1",
+      "1.0.0.1"
+    ],
+    "transport": "tls",
+    "queries": 412,
+    "spareAnswers": 17,
+    "routes": 9,
+    "mostRoutes": 31,
+    "refusals": 6,
+    "slowestChangeMillis": 42,
+    "sharedAddresses": 2,
+    "unrouted": 4,
+    "unroutedNow": 1
+  },
+  "splitTunnel": {
+    "installed": true,
+    "active": true,
+    "mode": "exclude",
+    "chosen": 4,
+    "tracked": 2,
+    "appBlock": {
+      "programs": 2,
+      "refusedPackets": 37
+    }
+  },
+  "network": {
+    "connectivity": "validated",
+    "interfaces": [
+      {
+        "name": "Wi-Fi",
+        "index": 15,
+        "description": "Intel(R) Wi-Fi 6E AX211 160MHz",
+        "state": "up",
+        "mtu": 1500,
+        "addresses": [
+          "192.168.1.20/24"
+        ],
+        "resolvers": [
+          "192.168.1.1"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "destination": "0.0.0.0/0",
+        "nextHop": "192.168.1.1",
+        "interface": "Wi-Fi",
+        "metric": 25
+      }
+    ],
+    "foreignTunnels": [
+      {
+        "name": "CloudflareWARP",
+        "description": "Cloudflare WARP Interface Tunnel",
+        "families": [
+          "ipv4"
+        ]
+      }
+    ],
+    "loopbackResolvers": [
+      "Radmin VPN"
+    ],
+    "unavailable": [
+      "routes"
+    ],
+    "routesLeft": 2
+  },
+  "failures": {
+    "total": 5,
+    "kept": [
+      {
+        "atMillis": 1788017981000,
+        "scope": "killswitch",
+        "kind": "filter.failed"
+      }
+    ]
+  },
+  "crashes": {
+    "programs": [
+      {
+        "atMillis": 1765404240000,
+        "kind": "crash",
+        "program": "verqis_client.exe",
+        "version": "26.12.801.0",
+        "module": "flutter_windows.dll",
+        "exception": "c0000005",
+        "offset": "00000000002f1a4c"
+      }
+    ],
+    "panics": {
+      "count": 1,
+      "lastMillis": 1765450200000,
+      "kind": "panic",
+      "function": "verqis-service/internal/wgconf.parsePeer"
+    },
+    "stacks": {
+      "count": 2,
+      "lastMillis": 1765444530250
+    },
+    "installs": [
+      {
+        "startedMillis": 1765368431000,
+        "version": "26.12.801",
+        "action": "Install",
+        "result": "0x80070643",
+        "exit": "0x80070643",
+        "failedPackage": "VerqisPackage",
+        "error": "0x80070643",
+        "restart": "None"
+      }
+    ]
+  },
+  "sessions": [
+    {
+      "serverId": "c41f9a",
+      "container": "amnezia-awg",
+      "protocol": "awg",
+      "startedMillis": 1788017000000,
+      "durationMillis": 3600000,
+      "connected": true,
+      "receivedBytes": 1048576,
+      "sentBytes": 65536,
+      "stages": [
+        {
+          "name": "interface",
+          "afterMillis": 1250
+        }
+      ],
+      "end": "failed",
+      "failure": "adapter_failed",
+      "failureStage": "engine_exited",
+      "systemError": 1072,
+      "engineExit": 3
+    }
+  ]
+}

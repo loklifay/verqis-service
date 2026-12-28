@@ -1,0 +1,66 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - '.github/*.md'
+      - '.github/icons/**'
+      - '.github/readme/**'
+      - 'LICENSE'
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - '.github/*.md'
+      - '.github/icons/**'
+      - '.github/readme/**'
+      - 'LICENSE'
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  service:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: verqis-client
+    steps:
+      # The core patch matches Go sources byte for byte.
+      - name: Line endings as committed
+        shell: bash
+        working-directory: .
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: verqis-service
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ vars.CLIENT_REPOSITORY || format('{0}/verqis-client', github.repository_owner) }}
+          path: verqis-client
+          token: ${{ secrets.SIBLINGS_TOKEN || github.token }}
+
+      - uses: ./verqis-client/.github/actions/toolchain
+        with:
+          android: 'false'
+
+      - name: Build
+        run: dart run tool/build_service.dart --build-only
+
+      - name: Wintun for the adapter test
+        run: |
+          dart run tool/fetch_wintun.dart --arch x64
+          cp ../verqis-service/bin/amd64/wintun.dll /c/Windows/System32/
+
+      - name: Test
+        run: dart tool/check_service.dart

@@ -1,0 +1,13 @@
+{
+  "sinceMillis": 1756400000000,
+  "programs": [
+    {
+      "path": "C:\\Program Files\\Browser\\browser.exe",
+      "name": "browser.exe",
+      "received": 1048576,
+      "sent": 65536,
+      "sandboxed": true
+    }
+  ],
+  "sampledAtMillis": 81250
+}

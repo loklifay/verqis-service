@@ -1,0 +1,4 @@
+#!/bin/sh
+# Written by verqis-service install; the next install writes it again.
+exec 2>&1
+exec /opt/verqis/verqis-service

@@ -1,0 +1,8 @@
+{
+  "datacenters": [
+    {
+      "dc": 4,
+      "failure": "silent"
+    }
+  ]
+}

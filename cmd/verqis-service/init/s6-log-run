@@ -1,0 +1,2 @@
+#!/bin/execlineb -P
+s6-log T n10 s1000000 /var/log/verqis

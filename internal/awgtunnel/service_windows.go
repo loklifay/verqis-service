@@ -1,0 +1,307 @@
+/* SPDX-License-Identifier: MIT
+ *
+ * Copyright (C) 2019-2021 WireGuard LLC. All Rights Reserved.
+ */
+
+package awgtunnel
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"log"
+	"net"
+	"os"
+	"runtime"
+	"time"
+
+	"github.com/amnezia-vpn/amneziawg-go/v3/device"
+	"github.com/amnezia-vpn/amneziawg-go/v3/ipc"
+	"github.com/amnezia-vpn/amneziawg-go/v3/tun"
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/svc"
+	"golang.org/x/sys/windows/svc/mgr"
+
+	"github.com/amnezia-vpn/amneziawg-windows/v3/conf"
+	"github.com/amnezia-vpn/amneziawg-windows/v3/elevate"
+	"github.com/amnezia-vpn/amneziawg-windows/v3/ringlogger"
+	"github.com/amnezia-vpn/amneziawg-windows/v3/services"
+	"github.com/amnezia-vpn/amneziawg-windows/v3/version"
+)
+
+type tunnelService struct {
+	Path    string
+	carrier Carrier
+
+	// opened raises the tunnel beside another engine's session, without the block.
+	opened bool
+}
+
+func (service *tunnelService) Execute(args []string, r <-chan svc.ChangeRequest, changes chan<- svc.Status) (svcSpecificEC bool, exitCode uint32) {
+	changes <- svc.Status{State: svc.StartPending}
+
+	var dev *device.Device
+	var uapi net.Listener
+	var watcher *interfaceWatcher
+	var nativeTun *tun.NativeTun
+	var config *conf.Config
+	var carriage Carriage
+	var err error
+	serviceError := services.ErrorSuccess
+
+	defer func() {
+		svcSpecificEC, exitCode = services.DetermineErrorCode(err, serviceError)
+		logErr := services.CombineErrors(err, serviceError)
+		if logErr != nil {
+			log.Println(logErr)
+		}
+		changes <- svc.Status{State: svc.StopPending}
+
+		stopIt := make(chan bool, 1)
+		go func() {
+			t := time.NewTicker(time.Second * 30)
+			for {
+				select {
+				case <-t.C:
+					t.Stop()
+					buf := make([]byte, 1024)
+					for {
+						n := runtime.Stack(buf, true)
+						if n < len(buf) {
+							buf = buf[:n]
+							break
+						}
+						buf = make([]byte, 2*len(buf))
+					}
+					lines := bytes.Split(buf, []byte{'\n'})
+					log.Println("Failed to shutdown after 30 seconds. Probably dead locked. Printing stack and killing.")
+					for _, line := range lines {
+						if len(bytes.TrimSpace(line)) > 0 {
+							log.Println(string(line))
+						}
+					}
+					os.Exit(777)
+					return
+				case <-stopIt:
+					t.Stop()
+					return
+				}
+			}
+		}()
+
+		if logErr == nil && dev != nil && config != nil {
+			logErr = runScriptCommand(config.Interface.PreDown, config.Name)
+		}
+		if watcher != nil {
+			watcher.Destroy()
+		}
+		if uapi != nil {
+			uapi.Close()
+		}
+		if dev != nil {
+			dev.Close()
+		}
+		if carriage.Stop != nil {
+			carriage.Stop()
+		}
+		if logErr == nil && dev != nil && config != nil {
+			_ = runScriptCommand(config.Interface.PostDown, config.Name)
+		}
+		stopIt <- true
+		log.Println("Shutting down")
+	}()
+
+	err = ringlogger.InitGlobalLogger("TUN")
+	if err != nil {
+		serviceError = services.ErrorRingloggerOpen
+		return
+	}
+
+	config, err = loadConfig(service.Path)
+	if err != nil {
+		serviceError = services.ErrorLoadConfiguration
+		return
+	}
+	config.DeduplicateNetworkEntries()
+	err = CopyConfigOwnerToIPCSecurityDescriptor(service.Path)
+	if err != nil {
+		serviceError = services.ErrorLoadConfiguration
+		return
+	}
+
+	log.SetPrefix(fmt.Sprintf("[%s] ", config.Name))
+
+	log.Println("Starting", version.UserAgent())
+
+	if m, err := mgr.Connect(); err == nil {
+		if lockStatus, err := m.LockStatus(); err == nil && lockStatus.IsLocked {
+			// Windows 8.1 locks the SCM at boot, and the Wintun installation starts a service itself: announce running first or it deadlocks.
+			log.Printf("SCM locked for %v by %s, marking service as started", lockStatus.Age, lockStatus.Owner)
+			changes <- svc.Status{State: svc.Running}
+		}
+		m.Disconnect()
+	}
+
+	log.Println("Watching network interfaces")
+	watcher, err = watchInterface()
+	if err != nil {
+		serviceError = services.ErrorSetNetConfig
+		return
+	}
+
+	log.Println("Resolving DNS names")
+	uapiConf, err := config.ToUAPI()
+	if err != nil {
+		serviceError = services.ErrorDNSLookup
+		return
+	}
+
+	log.Println("Creating Wintun interface")
+	var wintun tun.Device
+	for i := 0; i < 5; i++ {
+		if i > 0 {
+			time.Sleep(time.Second)
+			log.Printf("Retrying Wintun creation after failure because system just booted (T+%v): %v", windows.DurationSinceBoot(), err)
+		}
+		wintun, err = tun.CreateTUNWithRequestedGUID(config.Name, adapterGUID(config.Name), 0)
+		if err == nil || windows.DurationSinceBoot() > time.Minute*4 {
+			break
+		}
+	}
+	if err != nil {
+		serviceError = services.ErrorCreateWintun
+		// Bare, it becomes the exit code, which is all the manager hears of the cause.
+		if errors.Is(err, windows.ERROR_ACCESS_DISABLED_BY_POLICY) {
+			err = windows.ERROR_ACCESS_DISABLED_BY_POLICY
+		}
+		return
+	}
+	nativeTun = wintun.(*tun.NativeTun)
+	wintunVersion, err := nativeTun.RunningVersion()
+	if err != nil {
+		log.Printf("Warning: unable to determine Wintun version: %v", err)
+	} else {
+		log.Printf("Using Wintun/%d.%d", (wintunVersion>>16)&0xffff, wintunVersion&0xffff)
+	}
+
+	err = runScriptCommand(config.Interface.PreUp, config.Name)
+	if err != nil {
+		serviceError = services.ErrorRunScript
+		return
+	}
+
+	err = enableFirewall(config, nativeTun, service.opened)
+	if err != nil {
+		serviceError = services.ErrorFirewall
+		return
+	}
+
+	log.Println("Dropping privileges")
+	err = elevate.DropAllPrivileges(true)
+	if err != nil {
+		serviceError = services.ErrorDropPrivileges
+		return
+	}
+
+	log.Println("Creating interface instance")
+	logger := &device.Logger{Verbosef: log.Printf, Errorf: log.Printf}
+	carriage, err = carry(service.carrier, logger)
+	if err != nil {
+		serviceError = services.ErrorDeviceSetConfig
+		return
+	}
+	dev = device.NewDevice(carriage.wrap(wintun), carriage.Bind, logger)
+
+	log.Println("Setting interface configuration")
+	uapi, err = ipc.UAPIListen(config.Name)
+	if err != nil {
+		serviceError = services.ErrorUAPIListen
+		return
+	}
+	err = dev.IpcSet(uapiConf)
+	if err != nil {
+		serviceError = services.ErrorDeviceSetConfig
+		return
+	}
+
+	log.Println("Bringing peers up")
+	dev.Up()
+
+	watcher.Configure(carriage.Pin, config, nativeTun)
+
+	served := operations{
+		ConfigOperation: func() error { return retake(service.Path, watcher, nativeTun) },
+		OpenOperation:   func() error { return openFirewall(nativeTun) },
+		PortOperation:   func() error { return carriage.newPort(dev) },
+	}
+	if carriage.Move != nil {
+		served[EntryOperation] = func() error { return carriage.Move(dev) }
+	}
+	log.Println("Listening for UAPI requests")
+	uapiEnded := make(chan error, 1)
+	go func() {
+		uapiEnded <- acceptUAPI(uapi, func(conn net.Conn) { serveUAPI(dev, conn, served) })
+	}()
+
+	err = runScriptCommand(config.Interface.PostUp, config.Name)
+	if err != nil {
+		serviceError = services.ErrorRunScript
+		return
+	}
+
+	changes <- svc.Status{State: svc.Running, Accepts: svc.AcceptStop | svc.AcceptShutdown}
+	log.Println("Startup complete")
+
+	for {
+		select {
+		case c := <-r:
+			switch c.Cmd {
+			case svc.Stop, svc.Shutdown:
+				return
+			case svc.Interrogate:
+				changes <- c.CurrentStatus
+			default:
+				log.Printf("Unexpected service control request #%d\n", c)
+			}
+		case <-dev.Wait():
+			return
+		case e := <-watcher.errors:
+			serviceError, err = e.serviceError, e.err
+			return
+		case e := <-uapiEnded:
+			serviceError, err = services.ErrorUAPIListen, e
+			return
+		}
+	}
+}
+
+// acceptUAPI serves the listener's connections until it fails or is closed.
+// A failure is final: the listener reports it once and accepts nothing after
+// it, so the service ends rather than run on without an operations pipe.
+func acceptUAPI(listener net.Listener, serve func(net.Conn)) error {
+	for {
+		conn, err := listener.Accept()
+		if errors.Is(err, net.ErrClosed) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		go serve(conn)
+	}
+}
+
+// OpenFlag, after the config, raises the tunnel without its block.
+const OpenFlag = "--open"
+
+func Run(confPath string, carrier Carrier, opened bool) error {
+	name, err := conf.NameFromPath(confPath)
+	if err != nil {
+		return err
+	}
+	serviceName, err := services.ServiceNameOfTunnel(name)
+	if err != nil {
+		return err
+	}
+	return svc.Run(serviceName, &tunnelService{confPath, carrier, opened})
+}

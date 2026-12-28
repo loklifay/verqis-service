@@ -1,0 +1,11 @@
+{
+  "datacenters": [
+    {
+      "dc": 2,
+      "endpoint": "kws2.example.com",
+      "kind": "fronting",
+      "millis": 182
+    }
+  ],
+  "held": true
+}

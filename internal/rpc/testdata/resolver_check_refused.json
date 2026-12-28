@@ -1,0 +1,7 @@
+{
+  "verdict": {
+    "stage": "certificate",
+    "reason": "name",
+    "issuedTo": "dns.example.net"
+  }
+}

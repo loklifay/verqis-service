@@ -1,0 +1,15 @@
+[3FF4:2634][2026-12-10T12:07:11]i001: Burn x64 v7.0.0, Windows v10.0 x64 (Build 26300: Service Pack 0), path: C:\Setup\VerqisSetup.exe
+[3FF4:2634][2026-12-10T12:07:11]i102: Detected related bundle: {438C113F-E485-4AEA-BDF6-70AC5AEB611B}, type: Upgrade, scope: PerMachine, version: 26.11.2902, cached: Yes
+[3FF4:2634][2026-12-10T12:07:11]i101: Detected package: VerqisPackage, state: Absent, authored scope: PerMachine, detected scope: PerMachine, cached: No, install registration state: Absent, cache registration state: Absent
+[3FF4:2634][2026-12-10T12:07:13]i200: Plan begin, 1 packages, action: Install, planned scope: Default
+[3FF4:2634][2026-12-10T12:07:13]i201: Planned package: VerqisPackage, state: Absent, default requested: Present, ba requested: Present, execute: Install, rollback: Uninstall, scope: PerMachine, default cache strategy: Keep, ba requested strategy: Keep, cache: Vital, uncache: No, dependency: Register, expected install registration state: Present, expected cache registration state: Present
+[3FF4:2634][2026-12-10T12:07:13]i299: Plan complete, result: 0x0
+[3FF4:2634][2026-12-10T12:07:13]i300: Apply begin
+[645C:6600][2026-12-10T12:07:15]i301: Applying execute package: VerqisPackage, action: Install, path: C:\Setup\VerqisSetup.exe, arguments: ""
+[3FF4:2634][2026-12-10T12:07:25]i319: Applied execute package: VerqisPackage, result: 0x80070643, restart: None
+[3FF4:2634][2026-12-10T12:07:25]e000: Error 0x80070643: Failed to install MSI package.
+[3FF4:2634][2026-12-10T12:07:26]i399: Apply complete, result: 0x80070643, restart: None, ba requested restart:  No
+[3FF4:2634][2026-12-10T12:07:28]i410: Variable: WixBundleAction = 6
+[3FF4:2634][2026-12-10T12:07:28]i410: Variable: WixBundleName = Verqis
+[3FF4:2634][2026-12-10T12:07:28]i410: Variable: WixBundleVersion = 26.12.801
+[3FF4:2634][2026-12-10T12:07:28]i007: Exit code: 0x80070643, restarting: No

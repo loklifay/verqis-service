@@ -1,0 +1,51 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          verqis-service
+# Required-Start:    $local_fs
+# Required-Stop:     $local_fs
+# X-Start-Before:    $network
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Verqis VPN service
+### END INIT INFO
+# Written by verqis-service install; the next install writes it again. Nothing
+# restarts the service after a failure under this init.
+
+command=/opt/verqis/verqis-service
+pidfile=/run/verqis-service.pid
+log=/var/log/verqis/service.log
+
+running() {
+	[ -f "$pidfile" ] && kill -0 "$(cat "$pidfile")" 2>/dev/null
+}
+
+start() {
+	running && return 0
+	mkdir -p /var/log/verqis
+	"$command" </dev/null >>"$log" 2>&1 &
+	echo $! >"$pidfile"
+}
+
+stop() {
+	running || { rm -f "$pidfile"; return 0; }
+	pid="$(cat "$pidfile")"
+	kill -TERM "$pid"
+	# The tunnel and the routes need longer than a moment to come down.
+	waited=0
+	while kill -0 "$pid" 2>/dev/null && [ "$waited" -lt 40 ]; do
+		sleep 1
+		waited=$((waited + 1))
+	done
+	kill -0 "$pid" 2>/dev/null && kill -KILL "$pid"
+	rm -f "$pidfile"
+}
+
+case "$1" in
+	start) start ;;
+	stop) stop ;;
+	restart) stop; start ;;
+	status)
+		if running; then echo "verqis-service is running"; else echo "verqis-service is stopped"; exit 3; fi
+		;;
+	*) echo "usage: $0 {start|stop|restart|status}"; exit 2 ;;
+esac

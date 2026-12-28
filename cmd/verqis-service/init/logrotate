@@ -1,0 +1,9 @@
+/var/log/verqis/service.log {
+	weekly
+	maxsize 10M
+	rotate 4
+	missingok
+	notifempty
+	compress
+	copytruncate
+}

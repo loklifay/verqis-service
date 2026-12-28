@@ -1,0 +1,25 @@
+[Unit]
+Description=Verqis VPN service
+# Before the network comes up, so the strict kill switch is back before the
+# first packet leaves.
+Wants=network-pre.target
+Before=network-pre.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/opt/verqis/verqis-service
+Restart=on-failure
+RestartSec=2
+# The tunnel and the routes need longer than the default to come down.
+TimeoutStopSec=40
+RuntimeDirectory=verqis
+StateDirectory=verqis
+StateDirectoryMode=0700
+# Read-only rather than hidden: a program split off the tunnel may live in a
+# home directory, and the service resolves its path and watches it start.
+ProtectHome=read-only
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

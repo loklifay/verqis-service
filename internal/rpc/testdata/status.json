@@ -1,0 +1,105 @@
+{
+  "state": "connected",
+  "connectedForMillis": 90000,
+  "dnsGuard": "active",
+  "nameRouting": "failed",
+  "routesOwed": true,
+  "resolver": "no_local_resolver",
+  "settling": true,
+  "killSwitch": "tunnel",
+  "killSwitchShortfall": "boot",
+  "killSwitchPrograms": 2,
+  "invisibility": "failed",
+  "appBlock": "active",
+  "appBlockNamed": 3,
+  "appBlockAsked": 4,
+  "network": "portal",
+  "pauseLeftMillis": 300000,
+  "killSwitchLifted": true,
+  "killSwitchTrialLeftMillis": 90000,
+  "retryLeftMillis": 45000,
+  "retryWaitMillis": 60000,
+  "networkHeld": true,
+  "currentNetwork": {
+    "transport": "wifi",
+    "subnet": "192.168.1.0/24",
+    "gateway": "192.168.1.1",
+    "name": "FRITZ!Box",
+    "gatewayMac": "a4:2b:b0:11:22:33"
+  },
+  "downByRule": true,
+  "downForPortal": true,
+  "stopAsked": true,
+  "stops": 3,
+  "unsaved": [
+    "networkRules",
+    "session"
+  ],
+  "unanswered": true,
+  "starved": true,
+  "proxy": {
+    "listening": "0.0.0.0:1080",
+    "shared": true,
+    "reachable": "192.168.1.20",
+    "addresses": [
+      {
+        "address": "192.168.1.20",
+        "transport": "wifi"
+      },
+      {
+        "address": "10.0.0.20",
+        "transport": "ethernet"
+      }
+    ],
+    "clients": 2,
+    "guests": [
+      {
+        "id": "2",
+        "untilMillis": 1756403600000,
+        "localNetwork": true
+      }
+    ]
+  },
+  "foreignTunnels": [
+    {
+      "name": "CloudflareWARP",
+      "description": "Cloudflare WARP Interface Tunnel",
+      "families": [
+        "ipv4",
+        "ipv6"
+      ]
+    }
+  ],
+  "dpiEngine": "blocked",
+  "session": {
+    "serverId": "a3f1c2",
+    "container": "amnezia-xray",
+    "description": "203.0.113.10",
+    "protocol": "xray",
+    "nameIsAddress": true,
+    "ipv6": "bypass",
+    "resolver": {
+      "address": "1.1.1.1",
+      "transport": "https",
+      "systemDns": true
+    },
+    "baseServerId": "b7e402",
+    "baseContainer": "amnezia-awg",
+    "movedByNetwork": true,
+    "terms": {
+      "anchorServerId": "b7e402",
+      "endpointPort": 51830,
+      "answers": {
+        "c5d310": 42000
+      }
+    }
+  },
+  "entry": "203.0.113.7",
+  "configDigest": "5f1d0c3e",
+  "unreachableGateways": [
+    {
+      "network": "10.50.0.0/16",
+      "gateway": "192.168.10.1"
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "dpiEngine": {
+    "flows": [
+      {
+        "names": [
+          "quic.example"
+        ],
+        "strategy": {
+          "tls": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "vk.com"
+          },
+          "http": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "vk.com"
+          },
+          "datagram": {
+            "fake": {
+              "payload": "random",
+              "repeats": 5
+            }
+          },
+          "blockQuic": true
+        },
+        "udpPorts": [
+          "443"
+        ]
+      },
+      {
+        "names": [
+          "example.com"
+        ],
+        "tcpPorts": [
+          "80",
+          "443",
+          "8443"
+        ]
+      }
+    ],
+    "profiles": [
+      {
+        "names": [
+          "example.com",
+          "^www.example.org"
+        ],
+        "strategy": {
+          "tls": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "vk.com"
+          },
+          "http": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "vk.com"
+          },
+          "datagram": {
+            "fake": {
+              "payload": "random",
+              "repeats": 5
+            }
+          },
+          "blockQuic": true
+        },
+        "tcpPorts": [
+          "8443"
+        ],
+        "udpPorts": [
+          "8443"
+        ]
+      },
+      {
+        "names": [
+          "youtube.com",
+          "youtu.be",
+          "googlevideo.com",
+          "ytimg.com",
+          "ggpht.com",
+          "^youtubei.googleapis.com",
+          "^jnn-pa.googleapis.com"
+        ],
+        "strategy": {
+          "tls": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "www.google.com"
+          },
+          "http": {
+            "split": [
+              "method+2"
+            ]
+          },
+          "datagram": {
+            "fake": {
+              "payload": "quic",
+              "repeats": 2
+            }
+          }
+        }
+      },
+      {
+        "names": [
+          "discord.com",
+          "discordapp.com",
+          "discordapp.net",
+          "discord.gg",
+          "discord.media",
+          "discord.dev"
+        ],
+        "strategy": {
+          "tls": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "www.google.com"
+          },
+          "http": {
+            "split": [
+              "method+2"
+            ]
+          },
+          "datagram": {
+            "fake": {
+              "payload": "zero",
+              "repeats": 2
+            }
+          }
+        }
+      },
+      {
+        "all": true,
+        "excluded": [
+          "bank.example"
+        ],
+        "strategy": {
+          "tls": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "vk.com"
+          },
+          "http": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "vk.com"
+          },
+          "datagram": {
+            "fake": {
+              "payload": "random",
+              "repeats": 5
+            }
+          },
+          "blockQuic": true
+        },
+        "tcpPorts": [
+          "8443"
+        ],
+        "udpPorts": [
+          "8443"
+        ]
+      }
+    ],
+    "content": [
+      {
+        "match": "stun",
+        "strategy": {
+          "tls": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "www.google.com"
+          },
+          "http": {
+            "split": [
+              "method+2"
+            ]
+          },
+          "datagram": {
+            "fake": {
+              "payload": "zero",
+              "repeats": 2
+            }
+          }
+        }
+      },
+      {
+        "match": "discord",
+        "strategy": {
+          "tls": {
+            "split": [
+              "-1"
+            ],
+            "fake": true,
+            "fakeName": "www.google.com"
+          },
+          "http": {
+            "split": [
+              "method+2"
+            ]
+          },
+          "datagram": {
+            "fake": {
+              "payload": "zero",
+              "repeats": 2
+            }
+          }
+        }
+      }
+    ]
+  }
+}

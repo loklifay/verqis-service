@@ -1,0 +1,8 @@
+# Written by verqis-service install; the next install writes it again.
+type = process
+command = /opt/verqis/verqis-service
+restart = true
+restart-delay = 2
+# The tunnel and the routes need longer than the default to come down.
+stop-timeout = 40
+logfile = /var/log/verqis/service.log

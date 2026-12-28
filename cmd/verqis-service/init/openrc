@@ -1,0 +1,20 @@
+#!/sbin/openrc-run
+# Written by verqis-service install; the next install writes it again.
+
+description="Verqis VPN service"
+supervisor=supervise-daemon
+command=/opt/verqis/verqis-service
+respawn_delay=2
+respawn_max=0
+output_log=/var/log/verqis/service.log
+error_log=/var/log/verqis/service.log
+# The tunnel and the routes need longer than the default to come down.
+retry="TERM/40/KILL/5"
+
+depend() {
+	# Before the network, so the strict kill switch is back before the first
+	# packet leaves.
+	before net
+	# Soft: Devuan's OpenRC runs the sysvinit scripts and has no localmount.
+	use localmount
+}
